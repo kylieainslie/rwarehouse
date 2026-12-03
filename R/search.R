@@ -13,6 +13,6 @@ wh_search <- function(query, n = 10) {
   pkgs <- unlist(body$packages)
 
   # Return the first `n` names
-  rtn <- pkgs[1:n]
+  rtn <- pkgs[1:min(length(pkgs, n))]
   return(rtn)
 }
