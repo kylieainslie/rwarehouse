@@ -3,7 +3,7 @@ Title: Functionality-based R package search
 Version: 0.0.0.9000
 Authors@R: 
     person("Kylie", "Ainslie", , "ainslie.kylie@gmail.com", role = c("aut", "cre"))
-    person("Claire", "Miller", , "miller.c@unimelb.edu.au", role = c("aut", "cre"))
+    person("Claire", "Miller", , "miller.c@unimelb.edu.au", role = c("aut"))
 Description: A functionality based search package that helps users find packages by what they do, not just by their names.
 License: MIT + file LICENSE
 Encoding: UTF-8
