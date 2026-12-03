@@ -50,18 +50,26 @@ results[, c("package", "version", "url")]
 #> ...
 ```
 
+Printing the results shows a short summary. To see every column:
+
+``` r
+as.data.frame(results)  # print the full data frame
+View(results)           # or browse it as a spreadsheet in RStudio or Positron
+```
+
 Each row has:
 
 | Column | Contents |
 |---|---|
 | `rank` | Position in the results (1 is the best match) |
 | `package` | Package name |
-| `title`, `description`, `version` | From the package's DESCRIPTION |
+| `title`, `version` | From the package's DESCRIPTION |
 | `url` | The package's website or repository |
 | `warehouse_url` | The package's page on The Warehouse |
 | `category` | The Warehouse category, e.g. `"epidemiology"` |
 | `source` | Where the package comes from, e.g. `"cran-direct"` |
 | `stars` | GitHub stars, where known |
+| `description` | The package's full description, from its DESCRIPTION |
 
 Anything that isn't known for a package is `NA`.
 

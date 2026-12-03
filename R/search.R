@@ -6,13 +6,14 @@
 #' @return A `wh_results` data frame with one row per package and columns:
 #'   * `rank`: position in the results (1 = best match)
 #'   * `package`: package name
-#'   * `title`, `description`, `version`: from the package's DESCRIPTION
+#'   * `title`, `version`: from the package's DESCRIPTION
 #'   * `url`: the package's website, repository, or CRAN / Bioconductor /
 #'     R-universe page
 #'   * `warehouse_url`: the package's page on The Warehouse
 #'   * `category`: The Warehouse category
 #'   * `source`: where The Warehouse found the package (e.g. `"cran-direct"`)
 #'   * `stars`: GitHub stars, where known
+#'   * `description`: from the package's DESCRIPTION (last, as it's long)
 #'
 #'   Details that aren't available are `NA`.
 #' @export
@@ -47,8 +48,8 @@ wh_search <- function(query, n = 10, source = "warehouse") {
 
 #' Columns returned for each package, in order
 #' @noRd
-wh_detail_names <- c("package", "title", "description", "version", "url",
-                     "warehouse_url", "category", "source", "stars")
+wh_detail_names <- c("package", "title", "version", "url",
+                     "warehouse_url", "category", "source", "stars", "description")
 
 #' Give a data frame of results exactly the standard detail columns
 #'

@@ -4,8 +4,8 @@ test_that("wh_search() returns a wh_results data frame", {
   x <- wh_search("read excel files")
 
   expect_s3_class(x, "wh_results")
-  expect_named(x, c("rank", "package", "title", "description", "version", "url",
-                    "warehouse_url", "category", "source", "stars"))
+  expect_named(x, c("rank", "package", "title", "version", "url",
+                    "warehouse_url", "category", "source", "stars", "description"))
   expect_equal(x$package, c("readxl", "openxlsx"))
   expect_equal(attr(x, "query"), "read excel files")
 })
