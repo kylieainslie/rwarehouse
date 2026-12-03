@@ -8,6 +8,14 @@
 \description{
 Searches for R packages from various sources (e.g., GitHub, CRAN, BioConductor) by what they do, not just by their names.
 }
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/kylieainslie/rwarehouse}
+  \item Report bugs at \url{https://github.com/kylieainslie/rwarehouse/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Kylie Ainslie \email{ainslie.kylie@gmail.com}
 

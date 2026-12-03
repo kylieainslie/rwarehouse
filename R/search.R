@@ -38,6 +38,7 @@ wh_search <- function(query, n = 10, source = "warehouse") {
 #' Search The Warehouse for R packages using the warehouse AI tool
 #'
 #' @param query A description of the task, e.g. `"read excel files"`.
+#' @noRd
 wh_ai_search <- function(query) {
   # Build the request
   req <- request("https://rwarehouse.netlify.app/api/search") |>
@@ -57,7 +58,17 @@ wh_ai_search <- function(query) {
 #' Search The Warehouse for R packages using pkgmatch
 #'
 #' @param query A description of the task, e.g. `"read excel files"`.
+#' @noRd
 wh_pkgmatch_search <- function(query) {
-  pkgs = pkgmatch::pkgmatch_similar_pkgs(query, corpus="cran")
+  if (!requireNamespace("pkgmatch", quietly = TRUE)) {
+    cli::cli_abort(c(
+      "{.code source = \"pkgmatch\"} needs the {.pkg pkgmatch} package.",
+      "i" = "Install it with {.code install.packages(\"pkgmatch\")}."
+    ))
+  }
+  # Search the Warehouse index (all Warehouse packages), not pkgmatch's own
+  # CRAN data. pkgmatch returns a data frame; we only need the names.
+  res <- pkgmatch::pkgmatch_similar_pkgs(query, idfs = wh_index())
+  pkgs <- as.character(res$package)
   return(pkgs)
 }

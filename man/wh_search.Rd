@@ -4,12 +4,14 @@
 \alias{wh_search}
 \title{Search The Warehouse for R packages by what they do}
 \usage{
-wh_search(query, n = 10)
+wh_search(query, n = 10, source = "warehouse")
 }
 \arguments{
 \item{query}{A description of the task, e.g. \code{"read excel files"}.}
 
 \item{n}{Maximum number of results to return.}
+
+\item{source}{one of "warehouse" or "pkgmatch"}
 }
 \value{
 A \code{wh_results} data frame with columns \code{rank} and \code{package}.
