@@ -15,7 +15,8 @@ Imports:
     httr2
 Suggests: 
     pkgmatch,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    withr
 URL: https://github.com/kylieainslie/rwarehouse
 BugReports: https://github.com/kylieainslie/rwarehouse/issues
 Config/testthat/edition: 3

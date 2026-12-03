@@ -14,7 +14,20 @@ wh_search(query, n = 10, source = "warehouse")
 \item{source}{one of "warehouse" or "pkgmatch"}
 }
 \value{
-A \code{wh_results} data frame with columns \code{rank} and \code{package}.
+A \code{wh_results} data frame with one row per package and columns:
+\itemize{
+\item \code{rank}: position in the results (1 = best match)
+\item \code{package}: package name
+\item \code{title}, \code{description}, \code{version}: from the package's DESCRIPTION
+\item \code{url}: the package's website, repository, or CRAN / Bioconductor /
+R-universe page
+\item \code{warehouse_url}: the package's page on The Warehouse
+\item \code{category}: The Warehouse category
+\item \code{source}: where The Warehouse found the package (e.g. \code{"cran-direct"})
+\item \code{stars}: GitHub stars, where known
+}
+
+Details that aren't available are \code{NA}.
 }
 \description{
 Search The Warehouse for R packages by what they do

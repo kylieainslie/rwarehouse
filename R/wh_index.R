@@ -3,7 +3,8 @@
 # The warehouse repo publishes a BM25 index of all Warehouse packages every
 # week as assets on its `pkgmatch-index` GitHub release:
 #   - warehouse-bm25.Rds  (~4 MB) the index, in pkgmatch's format
-#   - warehouse-bm25.json (<1 KB) metadata: md5, build date, pkgmatch version
+#   - warehouse-packages.Rds (~3 MB) package details (title, url, ...)
+#   - warehouse-bm25.json (<1 KB) metadata: md5s, build date, pkgmatch version
 #
 # wh_index() returns the index, fetching it as needed (same idea as
 # pkgmatch's own cache.R):
@@ -17,6 +18,7 @@
 
 wh_index_file <- "warehouse-bm25.Rds"
 wh_meta_file <- "warehouse-bm25.json"
+wh_packages_file <- "warehouse-packages.Rds"
 wh_release_url <- "https://github.com/kylieainslie/warehouse/releases/download/pkgmatch-index/"
 
 #' Folder where rwarehouse caches downloaded data
@@ -104,7 +106,7 @@ wh_index <- function() {
     # 2b. Disk, but old: update if a newer index has been published.
     # Offline is fine: keep using the cached copy.
     tryCatch(
-      wh_refresh_index(path),
+      wh_refresh(path, wh_index_file, "md5"),
       error = function(e) {
         cli::cli_inform(c(
           "!" = "Couldn't check for a newer Warehouse index; using the cached copy.",
@@ -115,8 +117,25 @@ wh_index <- function() {
   }
 
   # 2. Disk
-  .wh_cache$index <- readRDS(path)
+  .wh_cache$index <- wh_read_index(path)
   .wh_cache$index
+}
+
+#' Read the cached index, removing it if it is damaged
+#'
+#' A file that can't be read, or isn't an index (e.g. an error page or an
+#' interrupted download), is deleted so the next search downloads a fresh copy.
+#' @noRd
+wh_read_index <- function(path) {
+  index <- tryCatch(readRDS(path), error = function(e) NULL)
+  if (!is.list(index) || !identical(names(index), c("full", "descs_only"))) {
+    unlink(path)
+    cli::cli_abort(c(
+      "The cached Warehouse index was damaged and has been deleted.",
+      "i" = "Run your search again to download a fresh copy."
+    ))
+  }
+  index
 }
 
 #' Days since the cached index was downloaded or last checked
@@ -125,19 +144,55 @@ wh_index_age <- function(path) {
   as.numeric(difftime(Sys.time(), file.mtime(path), units = "days"))
 }
 
-#' Download the index again only if the published one differs
-#' @return `TRUE` if a new index was downloaded
+#' Download a cached file again only if the published one differs
+#' @param path Path of the cached copy
+#' @param file Release file name
+#' @param md5_field Field of the metadata file holding that file's md5
+#' @return `TRUE` if a new copy was downloaded
 #' @noRd
-wh_refresh_index <- function(path) {
+wh_refresh <- function(path, file, md5_field) {
   meta <- wh_remote_meta()
-  if (identical(unname(tools::md5sum(path)), meta$md5)) {
+  if (identical(unname(tools::md5sum(path)), meta[[md5_field]])) {
     # Unchanged: reset the file's date so we don't check again for a week
     Sys.setFileTime(path, Sys.time())
     return(invisible(FALSE))
   }
-  cli::cli_inform("Downloading the updated Warehouse index...")
-  wh_download(wh_index_file)
+  cli::cli_inform("Downloading the updated {.file {file}}...")
+  wh_download(file)
   invisible(TRUE)
+}
+
+#' Package details (title, version, url, ...) for every Warehouse package
+#'
+#' Cached like the index. Returns `NULL` (so results just lack details) if
+#' the table can't be downloaded, e.g. offline with nothing cached.
+#' @return A data frame with one row per package, or `NULL`
+#' @noRd
+wh_packages <- function() {
+  if (!is.null(.wh_cache$packages)) {
+    return(.wh_cache$packages)
+  }
+  path <- file.path(wh_cache_path(), wh_packages_file)
+  tryCatch(
+    {
+      if (!file.exists(path)) {
+        wh_download(wh_packages_file)
+      } else if (wh_index_age(path) > getOption("rwarehouse.update_days", 7)) {
+        wh_refresh(path, wh_packages_file, "packages_md5")
+      }
+    },
+    error = function(e) NULL # offline: use the cached copy if there is one
+  )
+  if (!file.exists(path)) {
+    return(NULL)
+  }
+  packages <- tryCatch(readRDS(path), error = function(e) NULL)
+  if (!is.data.frame(packages) || !"package" %in% names(packages)) {
+    unlink(path) # damaged: fetch again next time
+    return(NULL)
+  }
+  .wh_cache$packages <- packages
+  packages
 }
 
 #' Ask before the first download in interactive sessions
@@ -147,7 +202,7 @@ wh_confirm_download <- function() {
     return(invisible(TRUE))
   }
   ok <- utils::askYesNo(paste0(
-    "source = \"pkgmatch\" needs the Warehouse index (about 4 MB), saved to ",
+    "source = \"pkgmatch\" needs the Warehouse index and package details (about 7 MB), saved to ",
     wh_cache_path(), " (safe to delete at any time). Download it now?"
   ))
   if (!isTRUE(ok)) {
@@ -169,17 +224,23 @@ wh_confirm_download <- function() {
 #'   was already up to date, invisibly.
 #' @export
 wh_update <- function() {
-  path <- file.path(wh_cache_path(), wh_index_file)
-  if (!file.exists(path)) {
-    cli::cli_inform("Downloading the Warehouse index to {.path {wh_cache_path()}}...")
-    wh_download(wh_index_file)
-    updated <- TRUE
-  } else {
-    updated <- wh_refresh_index(path)
-    if (!updated) cli::cli_inform("The Warehouse index is already up to date.")
-  }
-  .wh_cache$index <- NULL # reload on next use
-  invisible(updated)
+  files <- c(md5 = wh_index_file, packages_md5 = wh_packages_file)
+  updated <- vapply(names(files), function(md5_field) {
+    file <- files[[md5_field]]
+    path <- file.path(wh_cache_path(), file)
+    if (!file.exists(path)) {
+      cli::cli_inform("Downloading {.file {file}} to {.path {wh_cache_path()}}...")
+      wh_download(file)
+      TRUE
+    } else {
+      wh_refresh(path, file, md5_field)
+    }
+  }, logical(1))
+  if (!any(updated)) cli::cli_inform("The Warehouse index is already up to date.")
+  # Reload on next use
+  .wh_cache$index <- NULL
+  .wh_cache$packages <- NULL
+  invisible(any(updated))
 }
 
 #' Delete the cached Warehouse index
@@ -193,6 +254,7 @@ wh_cache_clear <- function() {
   path <- wh_cache_path()
   unlink(path, recursive = TRUE)
   .wh_cache$index <- NULL
+  .wh_cache$packages <- NULL
   cli::cli_inform("Deleted the rwarehouse cache at {.path {path}}.")
   invisible(path)
 }
