@@ -1,9 +1,10 @@
 Package: rwarehouse
 Title: Functionality-based R package search
 Version: 0.0.0.9000
-Authors@R: 
-    person("Kylie", "Ainslie", , "ainslie.kylie@gmail.com", role = c("aut", "cre"))
+Authors@R: c(
+    person("Kylie", "Ainslie", , "ainslie.kylie@gmail.com", role = c("aut", "cre")),
     person("Claire", "Miller", , "miller.c@unimelb.edu.au", role = c("aut"))
+  )  
 Description: Searches for R packages from various sources (e.g., GitHub, CRAN, BioConductor) by what they do, not just by their names.
 License: MIT + file LICENSE
 Encoding: UTF-8
