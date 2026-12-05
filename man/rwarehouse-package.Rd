@@ -6,6 +6,8 @@
 \alias{rwarehouse-package}
 \title{rwarehouse: Functionality-based R package search}
 \description{
+\if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
+
 Searches for R packages from various sources (e.g., GitHub, CRAN, BioConductor) by what they do, not just by their names.
 }
 \seealso{
